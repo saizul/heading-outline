@@ -30,3 +30,12 @@ def test_stdin_and_missing(monkeypatch):
     monkeypatch.setattr("sys.stdin", io.StringIO("<title>x</title><h1>A</h1>"))
     assert main(["-"]) == 0
     assert main(["/nonexistent/x.html"]) == 2
+
+
+def test_directory_scan(tmp_path, capsys):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "a.html").write_text("<title>x</title><h1>A</h1>")
+    (tmp_path / "docs" / "b.htm").write_text("<title>x</title><h2>B</h2>")
+    assert main([str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "a.html" in out and "b.htm" in out

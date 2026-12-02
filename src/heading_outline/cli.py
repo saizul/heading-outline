@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="heading-outline", description="Show and check HTML heading outlines."
     )
     p.add_argument("--version", action="version", version=f"heading-outline {__version__}")
-    p.add_argument("files", nargs="+", help="HTML files, or - for stdin")
+    p.add_argument("files", nargs="+", help="HTML files, directories (recursive), or - for stdin")
     p.add_argument("--tree", action="store_true", help="print the outline tree")
     p.add_argument("--json", action="store_true")
     p.add_argument("--strict", action="store_true", help="fail on warnings too")
@@ -24,7 +24,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--allow-multiple-h1", action="store_true")
     args = p.parse_args(argv)
     results: dict[str, Outline] = {}
+    files: list[str] = []
     for f in args.files:
+        if f != "-" and Path(f).is_dir():
+            files += [
+                str(x) for x in sorted(Path(f).rglob("*")) if x.suffix.lower() in (".html", ".htm")
+            ]
+        else:
+            files.append(f)
+    for f in files:
         try:
             html = (
                 sys.stdin.read()
