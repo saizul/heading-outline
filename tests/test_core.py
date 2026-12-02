@@ -99,3 +99,13 @@ def test_line_numbers_and_dict():
     f = o.findings[0]
     assert f.line == 4 and "line 4" in str(f)
     assert o.as_dict()["warnings"] == 1
+
+
+def test_aria_role_heading():
+    o = outline('<title>x</title><h1>A</h1><div role="heading" aria-level="2">Pricing</div>')
+    assert [(h.level, h.text) for h in o.headings] == [(1, "A"), (2, "Pricing")]
+
+
+def test_aria_heading_default_level():
+    o = outline('<title>x</title><h1>A</h1><span role="heading">Note</span>')
+    assert o.headings[1].level == 2

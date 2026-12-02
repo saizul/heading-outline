@@ -69,6 +69,7 @@ class _Parser(HTMLParser):
         self._in_title = False
         self._title_buf: list[str] = []
         self._skip = 0
+        self._end = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = dict(attrs)
@@ -79,6 +80,16 @@ class _Parser(HTMLParser):
         elif tag in HEADINGS and self._cur is None:
             hidden = "hidden" in a or a.get("aria-hidden") == "true"
             self._cur = Heading(HEADINGS[tag], "", self.getpos()[0], hidden)
+            self._end = tag
+            self._buf = []
+        elif a.get("role") == "heading" and self._cur is None:
+            try:
+                level = min(max(int(a.get("aria-level") or 2), 1), 6)
+            except ValueError:
+                level = 2
+            hidden = "hidden" in a or a.get("aria-hidden") == "true"
+            self._cur = Heading(level, "", self.getpos()[0], hidden)
+            self._end = tag
             self._buf = []
         elif tag == "img" and self._cur is not None and a.get("alt"):
             self._buf.append(" " + (a.get("alt") or "") + " ")
@@ -89,7 +100,7 @@ class _Parser(HTMLParser):
         elif tag == "title" and self._in_title:
             self._in_title = False
             self.title = re.sub(r"\s+", " ", "".join(self._title_buf)).strip()
-        elif tag in HEADINGS and self._cur is not None and HEADINGS[tag] == self._cur.level:
+        elif self._cur is not None and tag == self._end:
             self._cur.text = re.sub(r"\s+", " ", "".join(self._buf)).strip()
             self.headings.append(self._cur)
             self._cur = None
